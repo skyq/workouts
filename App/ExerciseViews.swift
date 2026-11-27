@@ -9,8 +9,6 @@ struct ExerciseDetailView: View {
     @State private var goalText = ""
     @State private var stepUpText = ""
     @State private var stepTexts = ["", "", ""]
-    @State private var idText = ""
-    @State private var idError: String?
 
     private var service: TrainingService { TrainingService(context: context) }
     private var isBase: Bool { exercise.group?.kind == .base }
@@ -22,18 +20,6 @@ struct ExerciseDetailView: View {
                 Toggle("На паузе (травма)", isOn: Binding(
                     get: { exercise.paused },
                     set: { try? service.setPaused(exercise, $0) }))
-            }
-
-            Section("Идентификатор") {
-                TextField("Новый ИД (UUID)", text: $idText, axis: .vertical)
-                    .font(.caption.monospaced())
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                Button("Сменить ИД") { applyID() }
-                    .disabled(UUID(uuidString: idText.trimmingCharacters(in: .whitespaces)) == nil)
-                if let idError {
-                    Text(idError).foregroundStyle(.red).font(.caption)
-                }
             }
 
             if isBase {
@@ -86,19 +72,6 @@ struct ExerciseDetailView: View {
         stepUpText = decimalText(exercise.stepUp)
         for index in 0..<3 where index < exercise.steps.count {
             stepTexts[index] = decimalText(exercise.steps[index])
-        }
-    }
-
-    private func applyID() {
-        guard let newID = UUID(uuidString: idText.trimmingCharacters(in: .whitespaces)) else { return }
-        do {
-            try service.setExerciseID(exercise, to: newID)
-            idError = nil
-            idText = ""
-        } catch TrainingError.duplicateExerciseID {
-            idError = "Такой ИД уже есть у другого упражнения"
-        } catch {
-            idError = "Не удалось сменить ИД"
         }
     }
 
