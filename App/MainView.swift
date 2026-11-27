@@ -9,46 +9,27 @@ struct MainView: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        VStack(spacing: 14) {
-            Button {
-                startOrContinue()
-            } label: {
-                Label(openWorkouts.isEmpty ? "Начать тренировку" : "Продолжить тренировку",
-                      systemImage: "figure.strengthtraining.traditional")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(openWorkouts.isEmpty ? .accentColor : .red)
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                Button {
+                    startOrContinue()
+                } label: {
+                    tileLabel(openWorkouts.isEmpty ? "Начать тренировку" : "Продолжить тренировку",
+                              "figure.strengthtraining.traditional")
+                }
+                .buttonStyle(.plain)
+                .background(openWorkouts.isEmpty ? Color.accentColor : Color.red, in: RoundedRectangle(cornerRadius: 18))
+                .foregroundStyle(.white)
+                .gridCellColumns(2)
 
-            NavigationLink {
-                HistoryView()
-            } label: {
-                menuLabel("История", "clock")
+                tile("История", "clock") { HistoryView() }
+                tile("Группы", "list.bullet.rectangle") { GroupsView() }
+                tile("Упражнения", "dumbbell") { ExercisesListView() }
+                tile("Статистика", "chart.bar.doc.horizontal") { StatsView() }
+                tile("Экспорт и импорт", "square.and.arrow.up.on.square") { DataView() }
             }
-            NavigationLink {
-                GroupsView()
-            } label: {
-                menuLabel("Группы", "list.bullet.rectangle")
-            }
-            NavigationLink {
-                ExercisesListView()
-            } label: {
-                menuLabel("Упражнения", "dumbbell")
-            }
-            NavigationLink {
-                StatsView()
-            } label: {
-                menuLabel("Статистика", "chart.bar.doc.horizontal")
-            }
-            NavigationLink {
-                DataView()
-            } label: {
-                menuLabel("Экспорт и импорт", "square.and.arrow.up.on.square")
-            }
-            Spacer()
+            .padding()
         }
-        .padding()
         .navigationTitle("Тренировки")
         .navigationDestination(item: $activeWorkout) { workout in
             WorkoutScreen(workout: workout)
@@ -60,11 +41,26 @@ struct MainView: View {
         }
     }
 
-    private func menuLabel(_ title: String, _ icon: String) -> some View {
-        Label(title, systemImage: icon)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .font(.headline)
+    private func tile<Destination: View>(_ title: String, _ icon: String, @ViewBuilder destination: () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            tileLabel(title, icon)
+        }
+        .buttonStyle(.plain)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func tileLabel(_ title: String, _ icon: String) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 30))
+            Text(title)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, minHeight: 110)
+        .padding(12)
     }
 
     private func startOrContinue() {
