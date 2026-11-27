@@ -145,10 +145,12 @@ struct SetRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Toggle(set.kind.title, isOn: Binding(get: { set.kind == .working }, set: { set.kind = $0 ? .working : .warmup }))
-                .toggleStyle(.switch)
-                .font(.subheadline.bold())
-                .fixedSize()
+            Toggle(isOn: Binding(get: { set.kind == .working }, set: { set.kind = $0 ? .working : .warmup })) {
+                Text("⚡️")
+            }
+            .toggleStyle(.switch)
+            .fixedSize()
+            .accessibilityLabel(set.kind.title)
             DecimalField(title: "вес, кг", value: $set.weight)
                 .font(.title3)
             Text("×")
