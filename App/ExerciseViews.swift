@@ -25,8 +25,6 @@ struct ExerciseDetailView: View {
             }
 
             Section("Идентификатор") {
-                LabeledContent("ИД", value: exercise.id.uuidString)
-                    .font(.caption)
                 TextField("Новый ИД (UUID)", text: $idText, axis: .vertical)
                     .font(.caption.monospaced())
                     .autocorrectionDisabled()
