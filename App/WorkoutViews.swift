@@ -10,6 +10,7 @@ struct WorkoutScreen: View {
     @State private var incompleteIDs: Set<UUID> = []
     @State private var showAddExercise = false
     @State private var replacingEntry: WorkoutEntry?
+    @State private var removingEntry: WorkoutEntry?
     @State private var confirmArchive = false
     @State private var errorMessage: String?
 
@@ -78,6 +79,15 @@ struct WorkoutScreen: View {
         .sheet(item: $replacingEntry) { entry in
             ReplaceExerciseSheet(workout: workout, entry: entry)
         }
+        .alert("Удалить упражнение?", isPresented: Binding(get: { removingEntry != nil }, set: { if !$0 { removingEntry = nil } })) {
+            Button("Да", role: .destructive) {
+                if let entry = removingEntry { service.removeEntry(entry) }
+                removingEntry = nil
+            }
+            Button("Нет", role: .cancel) { removingEntry = nil }
+        } message: {
+            Text("В упражнении есть подходы. Они будут удалены вместе с ним.")
+        }
         .alert("Архивировать тренировку?", isPresented: $confirmArchive) {
             Button("Архивировать", role: .destructive) { archive() }
             Button("Отмена", role: .cancel) {}
@@ -114,6 +124,15 @@ struct WorkoutScreen: View {
             .textCase(nil)
             .font(.title3)
             .accessibilityLabel("Заменить упражнение")
+            Button {
+                requestRemove(entry)
+            } label: {
+                Text("✕")
+            }
+            .textCase(nil)
+            .font(.title3)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel("Убрать упражнение из тренировки")
         }
         .contextMenu {
             Button {
@@ -122,10 +141,18 @@ struct WorkoutScreen: View {
                 Label("Заменить упражнение", systemImage: "arrow.triangle.2.circlepath")
             }
             Button(role: .destructive) {
-                service.removeEntry(entry)
+                requestRemove(entry)
             } label: {
                 Label("Убрать из тренировки", systemImage: "minus.circle")
             }
+        }
+    }
+
+    private func requestRemove(_ entry: WorkoutEntry) {
+        if entry.sets.isEmpty {
+            service.removeEntry(entry)
+        } else {
+            removingEntry = entry
         }
     }
 
