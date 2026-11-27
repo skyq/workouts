@@ -1,0 +1,70 @@
+import Foundation
+import SwiftData
+import SwiftUI
+import TrainingCore
+
+/// «107,5» или «107.5» → Decimal; пустая строка → nil.
+func parseDecimal(_ text: String) -> Decimal? {
+    let normalized = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+    guard !normalized.isEmpty else { return nil }
+    return Decimal(string: normalized)
+}
+
+func decimalText(_ value: Decimal?) -> String {
+    value.map { Formatting.weight($0) } ?? ""
+}
+
+func workoutDateText(_ date: Date) -> String {
+    date.formatted(.dateTime.day().month(.wide).year().weekday(.wide))
+}
+
+extension Workout {
+    var sortedEntries: [WorkoutEntry] {
+        entries.sorted { $0.order < $1.order }
+    }
+}
+
+extension ExerciseGroup {
+    var sortedExercises: [Exercise] {
+        exercises.sorted { $0.order < $1.order }
+    }
+}
+
+extension WorkoutEntry {
+    var sortedSets: [SetEntry] {
+        sets.sorted { $0.order < $1.order }
+    }
+}
+
+extension SetKind {
+    var title: String {
+        self == .warmup ? "разминочный" : "рабочий"
+    }
+}
+
+extension Exercise {
+    var periodStatusText: String {
+        if archived { return "в архиве" }
+        if paused { return "на паузе" }
+        if outOfCycle { return "вне цикла, добавьте в новый цикл" }
+        if needsGoal { return "нужна новая цель" }
+        if group?.kind == .auxiliary { return "вспомогательное" }
+        return closed ? "период \(period): засчитано, ждёт группу" : "период \(period): не засчитано"
+    }
+}
+
+struct DecimalField: View {
+    let title: String
+    @Binding var value: Decimal?
+    @State private var text = ""
+
+    var body: some View {
+        TextField(title, text: $text)
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .onAppear { text = decimalText(value) }
+            .onChange(of: text) { _, newValue in
+                value = parseDecimal(newValue)
+            }
+    }
+}
