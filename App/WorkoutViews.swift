@@ -93,16 +93,24 @@ struct WorkoutScreen: View {
 
     @ViewBuilder
     private func entryHeader(_ entry: WorkoutEntry) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(entry.exerciseName)
-                .font(.headline)
-                .textCase(nil)
-            if let hint = Formatting.hint(for: entry) {
-                Text("(\(hint))")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.exerciseName)
+                    .font(.headline)
                     .textCase(nil)
+                if let hint = Formatting.hint(for: entry) {
+                    Text("(\(hint))")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
+                }
             }
+            Spacer()
+            Button("Заменить") {
+                replacingEntry = entry
+            }
+            .textCase(nil)
+            .font(.subheadline)
         }
         .contextMenu {
             Button {
@@ -188,8 +196,11 @@ struct AddExerciseToWorkoutSheet: View {
     private var available: [Exercise] {
         exercises
             .filter { !$0.archived && $0.group?.archived != true }
-            .filter { exercise in !workout.entries.contains { $0.exerciseID == exercise.id } }
             .sorted { ($0.group?.order ?? 0, $0.order) < ($1.group?.order ?? 0, $1.order) }
+    }
+
+    private func isAdded(_ exercise: Exercise) -> Bool {
+        workout.entries.contains { $0.exerciseID == exercise.id }
     }
 
     var body: some View {
@@ -206,11 +217,12 @@ struct AddExerciseToWorkoutSheet: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(exercise.name)
-                            Text(exercise.group?.name ?? "")
+                            Text(isAdded(exercise) ? "уже в тренировке" : (exercise.group?.name ?? ""))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .disabled(isAdded(exercise))
                 }
             }
             .navigationTitle("Упражнение")
