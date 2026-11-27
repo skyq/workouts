@@ -106,11 +106,14 @@ struct WorkoutScreen: View {
                 }
             }
             Spacer()
-            Button("Заменить") {
+            Button {
                 replacingEntry = entry
+            } label: {
+                Text("✏️")
             }
             .textCase(nil)
-            .font(.subheadline)
+            .font(.title3)
+            .accessibilityLabel("Заменить упражнение")
         }
         .contextMenu {
             Button {
