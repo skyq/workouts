@@ -4,14 +4,17 @@ import Testing
 @testable import TrainingCore
 
 struct HistoryResetTests {
-    @Test("Новый подход по умолчанию разминочный")
-    func newSetIsWarmup() throws {
+    @Test("Новый подход: первый разминочный, далее копирует тип последнего подхода")
+    func newSetCopiesPreviousKind() throws {
         let env = try makeEnv()
         let group = try makeBaseGroup(env)
         let squat = try env.service.createExercise(name: "Присед", in: group, goal: 110)
         let workout = try env.service.startWorkout()
         let entry = workout.entries.first { $0.exerciseID == squat.id }!
-        #expect(env.service.addSet(to: entry).kind == .warmup)
+        let first = env.service.addSet(to: entry)
+        #expect(first.kind == .warmup)
+        first.kind = .working
+        #expect(env.service.addSet(to: entry).kind == .working)
     }
 
     @Test("Удаление истории сбрасывает тренировки, циклы и прогресс, группы и упражнения остаются")

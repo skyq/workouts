@@ -215,7 +215,9 @@ public struct TrainingService {
 
     @discardableResult
     public func addSet(to entry: WorkoutEntry) -> SetEntry {
-        let set = SetEntry(order: entry.sets.count, kind: .warmup)
+        let previous = entry.sets.max { $0.order < $1.order }
+        let kind = previous?.kind ?? .warmup
+        let set = SetEntry(order: entry.sets.count, kind: kind)
         context.insert(set)
         set.entry = entry
         return set
