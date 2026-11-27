@@ -18,8 +18,11 @@ struct WorkoutScreen: View {
     var body: some View {
         List {
             Section {
-                Text(workoutDateText(workout.date))
-                    .foregroundStyle(.secondary)
+                DatePicker("Дата", selection: Binding(
+                    get: { workout.date },
+                    set: { workout.date = Calendar.current.startOfDay(for: $0) }),
+                    displayedComponents: .date)
+                    .environment(\.locale, Locale(identifier: "ru_RU"))
             }
 
             ForEach(workout.sortedEntries) { entry in
