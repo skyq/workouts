@@ -21,17 +21,21 @@ struct ExerciseMoveTests {
         #expect(legs.exercises.count == 1)
     }
 
-    @Test("Перенос между группами разных типов запрещён")
-    func moveAcrossKindsRejected() throws {
+    @Test("Перенос во вспомогательную группу и обратно в базовую")
+    func moveAcrossKinds() throws {
         let env = try makeEnv()
         let legs = try makeBaseGroup(env)
         let accessory = try env.service.createGroup(name: "Доп", kind: .auxiliary)
         let squat = try env.service.createExercise(name: "Присед", in: legs, goal: 110)
 
-        #expect(throws: TrainingError.groupKindMismatch) {
-            try env.service.moveExercise(squat, to: accessory)
-        }
+        try env.service.moveExercise(squat, to: accessory)
+        #expect(squat.group?.id == accessory.id)
+        #expect(squat.weights.isEmpty)
+
+        try env.service.moveExercise(squat, to: legs)
         #expect(squat.group?.id == legs.id)
+        #expect(squat.weights.count == 4)
+        #expect(squat.needsGoal == false)
     }
 
     @Test("Новый подход копирует вес предыдущего")

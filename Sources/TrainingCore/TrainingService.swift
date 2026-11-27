@@ -6,7 +6,6 @@ public enum TrainingError: Error, Equatable {
     case workoutNotOpen
     case incompleteSets([UUID])
     case duplicateExerciseID
-    case groupKindMismatch
 }
 
 public struct TrainingService {
@@ -113,16 +112,34 @@ public struct TrainingService {
         if let group = exercise.group { advanceIfReady(group) }
     }
 
-    /// Перенос упражнения в другую группу того же типа (базовая → базовая, вспомогательная → вспомогательная).
+    /// Перенос упражнения в любую группу. При смене типа группы поля периодов пересобираются как у нового упражнения.
     public func moveExercise(_ exercise: Exercise, to group: ExerciseGroup) throws {
         guard let old = exercise.group, old.id != group.id else { return }
-        guard old.kind == group.kind else { throw TrainingError.groupKindMismatch }
         let newOrder = group.exercises.count
         let rest = old.exercises.filter { $0.id != exercise.id }.sorted { $0.order < $1.order }
         exercise.group = group
         exercise.order = newOrder
         for (index, item) in rest.enumerated() where item.order != index {
             item.order = index
+        }
+        guard old.kind != group.kind else { return }
+        exercise.period = 1
+        exercise.closed = false
+        exercise.periodResults = []
+        exercise.cycleNumber = group.cycleNumber
+        if group.kind == .base {
+            let cycleStarted = group.period > 1 || group.exercises.contains { $0.id != exercise.id && ($0.closed || !$0.periodResults.isEmpty) }
+            exercise.outOfCycle = cycleStarted
+            exercise.needsGoal = exercise.goal <= 0
+            exercise.manual = [false, false, false, false]
+            if exercise.steps.count != 3 { exercise.steps = PeriodRules.defaultSteps }
+            exercise.weights = exercise.needsGoal ? [] : PeriodRules.weights(goal: exercise.goal, steps: exercise.steps)
+        } else {
+            exercise.outOfCycle = false
+            exercise.needsGoal = false
+            exercise.steps = []
+            exercise.weights = []
+            exercise.manual = []
         }
     }
 

@@ -11,6 +11,7 @@ struct WorkoutScreen: View {
     @State private var showAddExercise = false
     @State private var replacingEntry: WorkoutEntry?
     @State private var removingEntry: WorkoutEntry?
+    @State private var showCalendar = false
     @State private var confirmArchive = false
     @State private var errorMessage: String?
 
@@ -19,12 +20,25 @@ struct WorkoutScreen: View {
     var body: some View {
         List {
             Section {
-                DatePicker("Дата", selection: Binding(
-                    get: { workout.date },
-                    set: { workout.date = Calendar.current.startOfDay(for: $0) }),
-                    displayedComponents: .date)
-                    .environment(\.locale, Locale(identifier: "ru_RU"))
-                    .datePickerStyle(.compact)
+                Button {
+                    showCalendar.toggle()
+                } label: {
+                    LabeledContent("Дата") {
+                        Text(workoutDateText(workout.date))
+                    }
+                }
+                if showCalendar {
+                    DatePicker("Дата", selection: Binding(
+                        get: { workout.date },
+                        set: {
+                            workout.date = Calendar.current.startOfDay(for: $0)
+                            showCalendar = false
+                        }),
+                        displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .environment(\.locale, Locale(identifier: "ru_RU"))
+                        .labelsHidden()
+                }
             }
 
             ForEach(workout.sortedEntries) { entry in

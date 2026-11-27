@@ -44,21 +44,20 @@ struct ExerciseDetailView: View {
 
     private var service: TrainingService { TrainingService(context: context) }
     private var isBase: Bool { exercise.group?.kind == .base }
-    private var sameKindGroups: [ExerciseGroup] { groups.filter { $0.kind == exercise.group?.kind } }
 
     var body: some View {
         List {
             Section("Упражнение") {
                 TextField("Название", text: $exercise.name)
-                if sameKindGroups.count > 1 {
+                if groups.count > 1 {
                     Picker("Группа", selection: Binding(
                         get: { exercise.group?.id ?? UUID() },
                         set: { id in
-                            if let target = sameKindGroups.first(where: { $0.id == id }) {
+                            if let target = groups.first(where: { $0.id == id }) {
                                 try? service.moveExercise(exercise, to: target)
                             }
                         })) {
-                        ForEach(sameKindGroups) { group in
+                        ForEach(groups) { group in
                             Text(group.name).tag(group.id)
                         }
                     }
