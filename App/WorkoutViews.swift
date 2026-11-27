@@ -24,6 +24,7 @@ struct WorkoutScreen: View {
                     set: { workout.date = Calendar.current.startOfDay(for: $0) }),
                     displayedComponents: .date)
                     .environment(\.locale, Locale(identifier: "ru_RU"))
+                    .datePickerStyle(.compact)
             }
 
             ForEach(workout.sortedEntries) { entry in
@@ -65,10 +66,15 @@ struct WorkoutScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .keyboardDismissible()
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Сохранить") {
+                    save()
+                    if errorMessage == nil { dismiss() }
+                }
+            }
             ToolbarItemGroup(placement: .bottomBar) {
                 Button("Архивировать", role: .destructive) { confirmArchive = true }
                 Spacer()
-                Button("Сохранить") { save() }
                 Button("Завершить") { finish() }
                     .buttonStyle(.borderedProminent)
             }
@@ -108,12 +114,14 @@ struct WorkoutScreen: View {
                 Text(entry.exerciseName)
                     .font(.headline)
                     .textCase(nil)
-                if let hint = Formatting.hint(for: entry) {
-                    Text("(\(hint))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .textCase(nil)
-                }
+                Text(Formatting.lastResultText(for: entry))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .textCase(nil)
+                Text(Formatting.planText(for: entry))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .textCase(nil)
             }
             Spacer()
             Button {

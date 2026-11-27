@@ -40,14 +40,29 @@ struct ExerciseDetailView: View {
     @State private var goalText = ""
     @State private var stepUpText = ""
     @State private var stepTexts = ["", "", ""]
+    @Query(filter: #Predicate<ExerciseGroup> { !$0.archived }, sort: \ExerciseGroup.order) private var groups: [ExerciseGroup]
 
     private var service: TrainingService { TrainingService(context: context) }
     private var isBase: Bool { exercise.group?.kind == .base }
+    private var sameKindGroups: [ExerciseGroup] { groups.filter { $0.kind == exercise.group?.kind } }
 
     var body: some View {
         List {
             Section("Упражнение") {
                 TextField("Название", text: $exercise.name)
+                if sameKindGroups.count > 1 {
+                    Picker("Группа", selection: Binding(
+                        get: { exercise.group?.id ?? UUID() },
+                        set: { id in
+                            if let target = sameKindGroups.first(where: { $0.id == id }) {
+                                try? service.moveExercise(exercise, to: target)
+                            }
+                        })) {
+                        ForEach(sameKindGroups) { group in
+                            Text(group.name).tag(group.id)
+                        }
+                    }
+                }
                 Toggle("На паузе (травма)", isOn: Binding(
                     get: { exercise.paused },
                     set: { try? service.setPaused(exercise, $0) }))

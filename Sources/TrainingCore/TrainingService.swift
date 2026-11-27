@@ -6,6 +6,7 @@ public enum TrainingError: Error, Equatable {
     case workoutNotOpen
     case incompleteSets([UUID])
     case duplicateExerciseID
+    case groupKindMismatch
 }
 
 public struct TrainingService {
@@ -110,6 +111,19 @@ public struct TrainingService {
     public func archiveExercise(_ exercise: Exercise) throws {
         exercise.archived = true
         if let group = exercise.group { advanceIfReady(group) }
+    }
+
+    /// Перенос упражнения в другую группу того же типа (базовая → базовая, вспомогательная → вспомогательная).
+    public func moveExercise(_ exercise: Exercise, to group: ExerciseGroup) throws {
+        guard let old = exercise.group, old.id != group.id else { return }
+        guard old.kind == group.kind else { throw TrainingError.groupKindMismatch }
+        let newOrder = group.exercises.count
+        let rest = old.exercises.filter { $0.id != exercise.id }.sorted { $0.order < $1.order }
+        exercise.group = group
+        exercise.order = newOrder
+        for (index, item) in rest.enumerated() where item.order != index {
+            item.order = index
+        }
     }
 
     public func setExerciseArchived(_ exercise: Exercise, _ archived: Bool) {
@@ -217,7 +231,7 @@ public struct TrainingService {
     public func addSet(to entry: WorkoutEntry) -> SetEntry {
         let previous = entry.sets.max { $0.order < $1.order }
         let kind = previous?.kind ?? .warmup
-        let set = SetEntry(order: entry.sets.count, kind: kind)
+        let set = SetEntry(order: entry.sets.count, kind: kind, weight: previous?.weight)
         context.insert(set)
         set.entry = entry
         return set
