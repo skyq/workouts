@@ -13,7 +13,7 @@ func makeEnv() throws -> Env {
     let schema = Schema([ExerciseGroup.self, Exercise.self, CycleRecord.self,
                          Workout.self, WorkoutEntry.self, SetEntry.self])
     let container = try ModelContainer(for: schema,
-                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+                                       configurations: ModelConfiguration(UUID().uuidString, isStoredInMemoryOnly: true))
     let context = ModelContext(container)
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!
