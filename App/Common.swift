@@ -82,5 +82,8 @@ struct DecimalField: View {
             .onChange(of: text) { _, newValue in
                 value = parseDecimal(newValue)
             }
+            .onChange(of: value) { _, newValue in
+                if parseDecimal(text) != newValue { text = decimalText(newValue) }
+            }
     }
 }

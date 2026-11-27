@@ -8,7 +8,8 @@ public enum PeriodRules {
     public static let minWorkingSets = 2
 
     public static func weights(goal: Decimal, steps: [Decimal]) -> [Decimal] {
-        [goal + steps[0], goal + steps[1], goal + steps[2], goal]
+        let s = steps.count >= 3 ? steps : defaultSteps
+        return [goal + s[0], goal + s[1], goal + s[2], goal]
     }
 
     public static func repsRange(period: Int) -> ClosedRange<Int> {

@@ -187,6 +187,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.varizo.WorkoutsIOS;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = YES;
 			};
 			name = Release;
 		};
@@ -261,6 +262,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.varizo.WorkoutsIOS;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = YES;
 			};
 			name = Debug;
 		};

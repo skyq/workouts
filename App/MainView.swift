@@ -61,6 +61,7 @@ struct MainView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 110)
         .padding(12)
+        .contentShape(RoundedRectangle(cornerRadius: 18))
     }
 
     private func startOrContinue() {

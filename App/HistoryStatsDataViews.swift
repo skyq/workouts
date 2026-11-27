@@ -47,6 +47,7 @@ struct StatsView: View {
     @Query(sort: \Exercise.order) private var exercises: [Exercise]
     @State private var period: StatsPeriod = .week
     @State private var anchor = Date()
+    @State private var showCalendar = false
     @State private var selectedExerciseID: UUID?
 
     private var stats: StatsService { StatsService(context: context) }
@@ -64,7 +65,25 @@ struct StatsView: View {
                     Text("Месяц").tag(StatsPeriod.month)
                 }
                 .pickerStyle(.segmented)
-                DatePicker("Дата внутри периода", selection: $anchor, displayedComponents: .date)
+                Button {
+                    showCalendar.toggle()
+                } label: {
+                    LabeledContent("Дата внутри периода") {
+                        Text(workoutDateText(anchor))
+                    }
+                }
+                if showCalendar {
+                    DatePicker("Дата внутри периода", selection: Binding(
+                        get: { anchor },
+                        set: {
+                            anchor = Calendar.current.startOfDay(for: $0)
+                            showCalendar = false
+                        }),
+                        displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .environment(\.locale, Locale(identifier: "ru_RU"))
+                        .labelsHidden()
+                }
                 if let summary {
                     LabeledContent("Итого", value: "\(Formatting.weight(summary.total)) кг")
                     ForEach(summary.byExercise, id: \.exerciseID) { row in

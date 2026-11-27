@@ -16,11 +16,11 @@ public enum Formatting {
         return "В прошлый раз: \(weight(value)) кг × \(reps)"
     }
 
-    /// «По плану: 90 кг, 8–10 повторов» или «По плану: —».
+    /// «Период 2: 90 кг, 8–10 повторов» или «Период: —».
     public static func planText(for entry: WorkoutEntry) -> String {
-        guard entry.isPeriodic, let period = entry.periodSnapshot, let value = entry.weightSnapshot else { return "По плану: —" }
+        guard entry.isPeriodic, let period = entry.periodSnapshot, let value = entry.weightSnapshot else { return "Период: —" }
         let range = PeriodRules.repsRange(period: period)
-        return "По плану: \(weight(value)) кг, \(range.lowerBound)–\(range.upperBound) повторов"
+        return "Период \(period): \(weight(value)) кг, \(range.lowerBound)–\(range.upperBound) повторов"
     }
 
     /// Подсказка в скобках под названием упражнения в тренировке.

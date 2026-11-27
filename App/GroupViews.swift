@@ -93,10 +93,14 @@ struct GroupDetailView: View {
     @State private var showAddExercise = false
     @State private var showReset = false
     @State private var confirmArchive = false
+    @State private var confirmFinishPeriod = false
 
     private var service: TrainingService { TrainingService(context: context) }
     private var activeExercises: [Exercise] {
         allExercises.filter { $0.group?.id == group.id && !$0.archived }
+    }
+    private var cycleExercises: [Exercise] {
+        service.activeCycleExercises(of: group)
     }
 
     var body: some View {
@@ -110,6 +114,24 @@ struct GroupDetailView: View {
                 if group.kind == .base {
                     LabeledContent("Цикл", value: "\(group.cycleNumber)")
                     LabeledContent("Период", value: "\(group.period)")
+                }
+            }
+
+            if group.kind == .base {
+                Section("Период \(group.period): закрыто \(cycleExercises.filter(\.closed).count) из \(cycleExercises.count)") {
+                    ForEach(cycleExercises) { exercise in
+                        HStack {
+                            Text(exercise.name)
+                            Spacer()
+                            Image(systemName: exercise.closed ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(exercise.closed ? .green : .secondary)
+                        }
+                    }
+                    if cycleExercises.isEmpty {
+                        Text("Нет упражнений в цикле").foregroundStyle(.secondary)
+                    }
+                    Button("Завершить период") { confirmFinishPeriod = true }
+                        .disabled(cycleExercises.isEmpty)
                 }
             }
 
@@ -153,6 +175,12 @@ struct GroupDetailView: View {
         .keyboardDismissible()
         .toolbar {
             EditButton()
+        }
+        .alert("Завершить период?", isPresented: $confirmFinishPeriod) {
+            Button("Завершить") { service.finishPeriod(group) }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Группа перейдёт к периоду \(group.period + 1) (или к новому циклу после периода 3), даже если не все упражнения засчитаны.")
         }
         .sheet(isPresented: $showAddExercise) {
             AddExerciseSheet(group: group)

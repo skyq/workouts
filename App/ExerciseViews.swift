@@ -142,11 +142,7 @@ struct ExerciseDetailView: View {
 struct PeriodsView: View {
     @Environment(\.modelContext) private var context
     @Bindable var exercise: Exercise
-    @Query private var records: [CycleRecord]
-
-    private var history: [CycleRecord] {
-        records.filter { $0.exerciseID == exercise.id }.sorted { $0.cycleNumber > $1.cycleNumber }
-    }
+    @State private var history: [CycleRecord] = []
 
     var body: some View {
         List {
@@ -184,6 +180,16 @@ struct PeriodsView: View {
             }
         }
         .navigationTitle("Периоды")
+        .onAppear { loadHistory() }
+    }
+
+    private func loadHistory() {
+        let exerciseID = exercise.id
+        let descriptor = FetchDescriptor<CycleRecord>(
+            predicate: #Predicate { $0.exerciseID == exerciseID },
+            sortBy: [SortDescriptor(\.cycleNumber, order: .reverse)]
+        )
+        history = (try? context.fetch(descriptor)) ?? []
     }
 }
 
@@ -202,15 +208,7 @@ struct WeightRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                TextField("кг", text: $text)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .frame(width: 100)
-                    .onSubmit {
-                        if let value = parseDecimal(text) {
-                            TrainingService(context: context).setWeight(exercise, period: period, weight: value)
-                        }
-                    }
+                Text(text.isEmpty ? "—" : text + " кг")
             }
             if exercise.manual[period - 1] {
                 Text("вручную")
@@ -219,5 +217,6 @@ struct WeightRow: View {
             }
         }
         .onAppear { text = decimalText(exercise.weights[period - 1]) }
+        .listRowBackground(period == exercise.period ? Color.accentColor.opacity(0.2) : nil)
     }
 }

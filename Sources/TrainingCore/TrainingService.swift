@@ -303,11 +303,22 @@ public struct TrainingService {
 
     // MARK: - Period progression
 
+    /// Принудительное завершение периода группы: переход независимо от зачётов упражнений.
+    public func finishPeriod(_ group: ExerciseGroup) {
+        guard group.kind == .base, !group.archived else { return }
+        let active = activeCycleExercises(of: group)
+        guard !active.isEmpty else { return }
+        moveToNextPeriod(group, active: active)
+    }
+
     func advanceIfReady(_ group: ExerciseGroup) {
         guard group.kind == .base, !group.archived else { return }
         let active = activeCycleExercises(of: group)
         guard !active.isEmpty, active.allSatisfy(\.closed) else { return }
+        moveToNextPeriod(group, active: active)
+    }
 
+    func moveToNextPeriod(_ group: ExerciseGroup, active: [Exercise]) {
         if group.period < PeriodRules.periods.upperBound {
             group.period += 1
             for exercise in active {

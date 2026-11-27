@@ -11,6 +11,7 @@ struct WorkoutScreen: View {
     @State private var showAddExercise = false
     @State private var replacingEntry: WorkoutEntry?
     @State private var removingEntry: WorkoutEntry?
+    @State private var removingSet: SetEntry?
     @State private var showCalendar = false
     @State private var confirmArchive = false
     @State private var errorMessage: String?
@@ -44,14 +45,16 @@ struct WorkoutScreen: View {
             ForEach(workout.sortedEntries) { entry in
                 Section {
                     ForEach(entry.sortedSets) { set in
-                        SetRow(set: set, highlight: showErrors && incompleteIDs.contains(set.id))
+                        SetRow(set: set, planWeight: entry.isPeriodic ? entry.weightSnapshot : nil,
+                               highlight: showErrors && incompleteIDs.contains(set.id))
                             .swipeActions {
-                                Button(role: .destructive) {
-                                    service.removeSet(set)
-                                } label: {
-                                    Label("Удалить", systemImage: "trash")
-                                }
+                            Button(role: .destructive) {
+                                requestRemoveSet(set)
+                            } label: {
+                                Image(systemName: "trash")
                             }
+                            .accessibilityLabel("Удалить")
+                        }
                     }
                     Button {
                         service.addSet(to: entry)
@@ -108,6 +111,15 @@ struct WorkoutScreen: View {
         } message: {
             Text("В упражнении есть подходы. Они будут удалены вместе с ним.")
         }
+        .alert("Удалить подход?", isPresented: Binding(get: { removingSet != nil }, set: { if !$0 { removingSet = nil } })) {
+            Button("Да", role: .destructive) {
+                if let set = removingSet { service.removeSet(set) }
+                removingSet = nil
+            }
+            Button("Нет", role: .cancel) { removingSet = nil }
+        } message: {
+            Text("В подходе есть вес или повторы. Они будут удалены.")
+        }
         .alert("Архивировать тренировку?", isPresented: $confirmArchive) {
             Button("Архивировать", role: .destructive) { archive() }
             Button("Отмена", role: .cancel) {}
@@ -128,10 +140,12 @@ struct WorkoutScreen: View {
                 Text(entry.exerciseName)
                     .font(.headline)
                     .textCase(nil)
-                Text(Formatting.lastResultText(for: entry))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .textCase(nil)
+                if !entry.isPeriodic {
+                    Text(Formatting.lastResultText(for: entry))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
+                }
                 Text(Formatting.planText(for: entry))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -167,6 +181,14 @@ struct WorkoutScreen: View {
             } label: {
                 Label("Убрать из тренировки", systemImage: "minus.circle")
             }
+        }
+    }
+
+    private func requestRemoveSet(_ set: SetEntry) {
+        if set.weight == nil && set.reps == nil {
+            service.removeSet(set)
+        } else {
+            removingSet = set
         }
     }
 
@@ -213,11 +235,15 @@ struct WorkoutScreen: View {
 
 struct SetRow: View {
     @Bindable var set: SetEntry
+    let planWeight: Decimal?
     let highlight: Bool
 
     var body: some View {
         HStack(spacing: 10) {
-            Toggle(isOn: Binding(get: { set.kind == .working }, set: { set.kind = $0 ? .working : .warmup })) {
+            Toggle(isOn: Binding(get: { set.kind == .working }, set: { isWorking in
+                set.kind = isWorking ? .working : .warmup
+                if isWorking, let planWeight { set.weight = planWeight }
+            })) {
                 Text("⚡️")
             }
             .toggleStyle(.switch)
@@ -225,9 +251,6 @@ struct SetRow: View {
             .accessibilityLabel(set.kind.title)
             DecimalField(title: "вес, кг", value: $set.weight)
                 .font(.title3)
-            Text("×")
-                .font(.title3)
-                .foregroundStyle(.secondary)
             TextField("повт.", value: $set.reps, format: .number)
                 .font(.title3)
                 .keyboardType(.numberPad)
