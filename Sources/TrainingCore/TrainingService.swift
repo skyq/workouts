@@ -5,6 +5,7 @@ public enum TrainingError: Error, Equatable {
     case workoutAlreadyOpen
     case workoutNotOpen
     case incompleteSets([UUID])
+    case duplicateExerciseID
 }
 
 public struct TrainingService {
@@ -113,6 +114,20 @@ public struct TrainingService {
 
     public func setExerciseArchived(_ exercise: Exercise, _ archived: Bool) {
         exercise.archived = archived
+    }
+
+    /// Смена ИД упражнения (для совместимости с прошлыми записями). Ссылки в записях тренировок и циклах переносятся на новый ИД.
+    public func setExerciseID(_ exercise: Exercise, to newID: UUID) throws {
+        let oldID = exercise.id
+        guard newID != oldID else { return }
+        if try self.exercise(id: newID) != nil { throw TrainingError.duplicateExerciseID }
+        exercise.id = newID
+        for entry in try context.fetch(FetchDescriptor<WorkoutEntry>()) where entry.exerciseID == oldID {
+            entry.exerciseID = newID
+        }
+        for record in try context.fetch(FetchDescriptor<CycleRecord>()) where record.exerciseID == oldID {
+            record.exerciseID = newID
+        }
     }
 
     public func archiveGroup(_ group: ExerciseGroup) {
