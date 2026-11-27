@@ -58,6 +58,7 @@ struct WorkoutScreen: View {
         }
         .navigationTitle("Тренировка")
         .navigationBarTitleDisplayMode(.inline)
+        .keyboardDismissible()
         .toolbar {
             ToolbarItemGroup(placement: .bottomBar) {
                 Button("Архивировать", role: .destructive) { confirmArchive = true }
@@ -143,25 +144,23 @@ struct SetRow: View {
     let highlight: Bool
 
     var body: some View {
-        HStack {
-            Menu {
-                Picker("Тип", selection: Binding(get: { set.kind }, set: { set.kind = $0 })) {
-                    Text("разминочный").tag(SetKind.warmup)
-                    Text("рабочий").tag(SetKind.working)
-                }
-            } label: {
-                Text(set.kind == .warmup ? "разм." : "раб.")
-                    .font(.subheadline.bold())
-                    .frame(width: 56, alignment: .leading)
-            }
+        HStack(spacing: 10) {
+            Toggle(set.kind.title, isOn: Binding(get: { set.kind == .working }, set: { set.kind = $0 ? .working : .warmup }))
+                .toggleStyle(.switch)
+                .font(.subheadline.bold())
+                .fixedSize()
             DecimalField(title: "вес, кг", value: $set.weight)
+                .font(.title3)
             Text("×")
+                .font(.title3)
                 .foregroundStyle(.secondary)
             TextField("повт.", value: $set.reps, format: .number)
+                .font(.title3)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 70)
+                .frame(width: 80)
         }
+        .padding(.vertical, 4)
         .listRowBackground(highlight ? Color.red.opacity(0.25) : nil)
     }
 }

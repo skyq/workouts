@@ -2,6 +2,37 @@ import SwiftData
 import SwiftUI
 import TrainingCore
 
+struct ExercisesListView: View {
+    @Query private var exercises: [Exercise]
+
+    private var active: [Exercise] {
+        exercises
+            .filter { !$0.archived && $0.group?.archived != true }
+            .sorted { ($0.group?.order ?? 0, $0.order) < ($1.group?.order ?? 0, $1.order) }
+    }
+
+    var body: some View {
+        List {
+            if active.isEmpty {
+                Text("Упражнений пока нет").foregroundStyle(.secondary)
+            }
+            ForEach(active) { exercise in
+                NavigationLink {
+                    ExerciseDetailView(exercise: exercise)
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text(exercise.name)
+                        Text(exercise.group?.name ?? "")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Упражнения")
+    }
+}
+
 struct ExerciseDetailView: View {
     @Environment(\.modelContext) private var context
     @Bindable var exercise: Exercise
@@ -36,7 +67,7 @@ struct ExerciseDetailView: View {
                             .multilineTextAlignment(.trailing)
                     }
                     ForEach(0..<3, id: \.self) { index in
-                        LabeledContent("Период \(index + 1) относительно цели") {
+                        LabeledContent("Период \(index + 1) (\(periodWeightText(index)) кг)") {
                             TextField("кг", text: $stepTexts[index])
                                 .keyboardType(.numbersAndPunctuation)
                                 .multilineTextAlignment(.trailing)
@@ -58,6 +89,7 @@ struct ExerciseDetailView: View {
             }
         }
         .navigationTitle(exercise.name)
+        .keyboardDismissible()
         .onAppear(perform: loadFields)
         .alert("Архивировать упражнение?", isPresented: $confirmArchive) {
             Button("Архивировать", role: .destructive) { try? service.archiveExercise(exercise) }
@@ -73,6 +105,14 @@ struct ExerciseDetailView: View {
         for index in 0..<3 where index < exercise.steps.count {
             stepTexts[index] = decimalText(exercise.steps[index])
         }
+    }
+
+    /// Вес периода = цель + смещение (смещение отрицательное, например −10).
+    private func periodWeightText(_ index: Int) -> String {
+        let goal = parseDecimal(goalText) ?? exercise.goal
+        let fallback = exercise.steps.indices.contains(index) ? exercise.steps[index] : 0
+        let step = parseDecimal(stepTexts[index]) ?? fallback
+        return decimalText(goal + step)
     }
 
     private func applyGoalAndSteps() {

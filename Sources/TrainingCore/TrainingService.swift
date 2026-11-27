@@ -116,6 +116,24 @@ public struct TrainingService {
         exercise.archived = archived
     }
 
+    /// Удаляет всю историю тренировок и циклов и сбрасывает прогресс упражнений и групп на начало (цикл 1, период 1). Группы и упражнения сохраняются.
+    public func deleteAllHistory() throws {
+        try context.fetch(FetchDescriptor<Workout>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<CycleRecord>()).forEach { context.delete($0) }
+        for group in try groups() {
+            group.period = 1
+            group.cycleNumber = 1
+        }
+        for exercise in try exercises() {
+            exercise.period = 1
+            exercise.cycleNumber = 1
+            exercise.closed = false
+            exercise.outOfCycle = false
+            exercise.needsGoal = false
+            exercise.periodResults = []
+        }
+    }
+
     /// Смена ИД упражнения (для совместимости с прошлыми записями). Ссылки в записях тренировок и циклах переносятся на новый ИД.
     public func setExerciseID(_ exercise: Exercise, to newID: UUID) throws {
         let oldID = exercise.id
@@ -197,9 +215,7 @@ public struct TrainingService {
 
     @discardableResult
     public func addSet(to entry: WorkoutEntry) -> SetEntry {
-        let previous = entry.sets.max { $0.order < $1.order }
-        let kind = previous?.kind ?? .warmup
-        let set = SetEntry(order: entry.sets.count, kind: kind)
+        let set = SetEntry(order: entry.sets.count, kind: .warmup)
         context.insert(set)
         set.entry = entry
         return set

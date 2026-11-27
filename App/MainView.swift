@@ -29,7 +29,12 @@ struct MainView: View {
             NavigationLink {
                 GroupsView()
             } label: {
-                menuLabel("Группы и упражнения", "list.bullet.rectangle")
+                menuLabel("Группы", "list.bullet.rectangle")
+            }
+            NavigationLink {
+                ExercisesListView()
+            } label: {
+                menuLabel("Упражнения", "dumbbell")
             }
             NavigationLink {
                 StatsView()

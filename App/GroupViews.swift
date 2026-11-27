@@ -89,12 +89,15 @@ struct AddGroupSheet: View {
 struct GroupDetailView: View {
     @Environment(\.modelContext) private var context
     @Bindable var group: ExerciseGroup
+    @Query(sort: \Exercise.order) private var allExercises: [Exercise]
     @State private var showAddExercise = false
     @State private var showReset = false
     @State private var confirmArchive = false
 
     private var service: TrainingService { TrainingService(context: context) }
-    private var activeExercises: [Exercise] { group.sortedExercises.filter { !$0.archived } }
+    private var activeExercises: [Exercise] {
+        allExercises.filter { $0.group?.id == group.id && !$0.archived }
+    }
 
     var body: some View {
         List {
@@ -147,6 +150,7 @@ struct GroupDetailView: View {
             }
         }
         .navigationTitle(group.name)
+        .keyboardDismissible()
         .toolbar {
             EditButton()
         }
@@ -191,6 +195,7 @@ struct AddExerciseSheet: View {
                 }
             }
             .navigationTitle("Упражнение")
+            .keyboardDismissible()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -198,6 +203,7 @@ struct AddExerciseSheet: View {
                         try? TrainingService(context: context).createExercise(
                             name: name.trimmingCharacters(in: .whitespaces), in: group,
                             goal: goal, stepUp: stepUp)
+                        try? context.save()
                         dismiss()
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -248,6 +254,7 @@ struct ResetGroupSheet: View {
                 }
             }
             .navigationTitle("Сброс группы")
+            .keyboardDismissible()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

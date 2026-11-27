@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import SwiftUI
 import TrainingCore
+import UIKit
 
 /// «107,5» или «107.5» → Decimal; пустая строка → nil.
 func parseDecimal(_ text: String) -> Decimal? {
@@ -15,7 +16,22 @@ func decimalText(_ value: Decimal?) -> String {
 }
 
 func workoutDateText(_ date: Date) -> String {
-    date.formatted(.dateTime.day().month(.wide).year().weekday(.wide))
+    date.formatted(.dateTime.day().month(.wide).year().weekday(.wide).locale(Locale(identifier: "ru_RU")))
+}
+
+extension View {
+    /// Кнопка «Готово» над клавиатурой, скрывает клавиатуру; списки закрывают её при прокрутке.
+    func keyboardDismissible() -> some View {
+        scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                }
+            }
+    }
 }
 
 extension Workout {

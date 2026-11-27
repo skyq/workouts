@@ -104,6 +104,7 @@ struct DataView: View {
     @State private var aiURL: URL?
     @State private var backupURL: URL?
     @State private var showImporter = false
+    @State private var confirmClear = false
     @State private var pendingImport: Data?
     @State private var message: String?
 
@@ -139,6 +140,13 @@ struct DataView: View {
                 Button("Импортировать из файла…", role: .destructive) { showImporter = true }
             }
 
+            Section("Очистка (для теста)") {
+                Text("Удаляет всю историю тренировок и статистику, периоды сбрасываются. Группы и упражнения сохраняются.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Удалить всю историю и статистику", role: .destructive) { confirmClear = true }
+            }
+
             if let message {
                 Section {
                     Text(message)
@@ -162,6 +170,22 @@ struct DataView: View {
             Button("Отмена", role: .cancel) {}
         } message: {
             Text("Все текущие данные приложения будут удалены и заменены архивом. Это нельзя отменить.")
+        }
+        .alert("Удалить всю историю и статистику?", isPresented: $confirmClear) {
+            Button("Удалить", role: .destructive) { clearHistory() }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Все тренировки и циклы будут удалены без возможности восстановления.")
+        }
+    }
+
+    private func clearHistory() {
+        do {
+            try TrainingService(context: context).deleteAllHistory()
+            try context.save()
+            message = "История и статистика удалены"
+        } catch {
+            message = "Ошибка очистки: \(error)"
         }
     }
 
