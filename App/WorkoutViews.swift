@@ -9,6 +9,7 @@ struct WorkoutScreen: View {
     @State private var showErrors = false
     @State private var incompleteIDs: Set<UUID> = []
     @State private var showAddExercise = false
+    @State private var replacingEntry: WorkoutEntry?
     @State private var confirmArchive = false
     @State private var errorMessage: String?
 
@@ -71,6 +72,9 @@ struct WorkoutScreen: View {
         .sheet(isPresented: $showAddExercise) {
             AddExerciseToWorkoutSheet(workout: workout)
         }
+        .sheet(item: $replacingEntry) { entry in
+            ReplaceExerciseSheet(workout: workout, entry: entry)
+        }
         .alert("Архивировать тренировку?", isPresented: $confirmArchive) {
             Button("Архивировать", role: .destructive) { archive() }
             Button("Отмена", role: .cancel) {}
@@ -98,6 +102,11 @@ struct WorkoutScreen: View {
             }
         }
         .contextMenu {
+            Button {
+                replacingEntry = entry
+            } label: {
+                Label("Заменить упражнение", systemImage: "arrow.triangle.2.circlepath")
+            }
             Button(role: .destructive) {
                 service.removeEntry(entry)
             } label: {
@@ -202,6 +211,47 @@ struct AddExerciseToWorkoutSheet: View {
                 }
             }
             .navigationTitle("Упражнение")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Отмена") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+struct ReplaceExerciseSheet: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Bindable var workout: Workout
+    let entry: WorkoutEntry
+    @Query private var exercises: [Exercise]
+
+    private var available: [Exercise] {
+        exercises
+            .filter { !$0.archived && $0.group?.archived != true && $0.group?.name == entry.groupName }
+            .filter { exercise in !workout.entries.contains { $0.exerciseID == exercise.id } }
+            .sorted { $0.order < $1.order }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if available.isEmpty {
+                    Text("В группе «\(entry.groupName)» нет других упражнений")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(available) { exercise in
+                    Button(exercise.name) {
+                        let service = TrainingService(context: context)
+                        service.removeEntry(entry)
+                        try? service.addExercise(exercise, to: workout)
+                        dismiss()
+                    }
+                }
+            }
+            .navigationTitle("Заменить на")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Отмена") { dismiss() }
