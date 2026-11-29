@@ -49,7 +49,7 @@ struct ExerciseDetailView: View {
         List {
             Section("Упражнение") {
                 TextField("Название", text: $exercise.name)
-                if groups.count > 1 {
+                if !groups.isEmpty {
                     Picker("Группа", selection: Binding(
                         get: { exercise.group?.id ?? UUID() },
                         set: { id in

@@ -124,6 +124,7 @@ struct DataView: View {
     @State private var backupURL: URL?
     @State private var showImporter = false
     @State private var confirmClear = false
+    @State private var confirmDeleteAll = false
     @State private var pendingImport: Data?
     @State private var message: String?
 
@@ -166,6 +167,13 @@ struct DataView: View {
                 Button("Удалить всю историю и статистику", role: .destructive) { confirmClear = true }
             }
 
+            Section("Удаление всех данных") {
+                Text("Удаляет все группы, упражнения, тренировки и историю. Восстановить можно только из архива.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Удалить все данные", role: .destructive) { confirmDeleteAll = true }
+            }
+
             if let message {
                 Section {
                     Text(message)
@@ -195,6 +203,24 @@ struct DataView: View {
             Button("Отмена", role: .cancel) {}
         } message: {
             Text("Все тренировки и циклы будут удалены без возможности восстановления.")
+        }
+        .alert("Удалить все данные?", isPresented: $confirmDeleteAll) {
+            Button("Удалить", role: .destructive) { deleteEverything() }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Все группы, упражнения, тренировки и история будут удалены без возможности восстановления.")
+        }
+    }
+
+    private func deleteEverything() {
+        do {
+            try TrainingService(context: context).deleteEverything()
+            try context.save()
+            aiURL = nil
+            backupURL = nil
+            message = "Все данные удалены"
+        } catch {
+            message = "Ошибка удаления: \(error)"
         }
     }
 

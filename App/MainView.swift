@@ -29,6 +29,14 @@ struct MainView: View {
                 tile("Экспорт и импорт", "square.and.arrow.up.on.square") { DataView() }
             }
             .padding()
+
+            if let expires = provisioningExpirationDate() {
+                Text("Сборка действительна до \(expires.formatted(.dateTime.day().month(.wide).year().hour().minute().locale(Locale(identifier: "ru_RU")))). После этого переустановите приложение из Xcode.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal)
+            }
         }
         .navigationTitle("Тренировки")
         .navigationDestination(item: $activeWorkout) { workout in

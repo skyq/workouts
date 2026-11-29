@@ -114,15 +114,16 @@ public struct TrainingService {
 
     /// Перенос упражнения в любую группу. При смене типа группы поля периодов пересобираются как у нового упражнения.
     public func moveExercise(_ exercise: Exercise, to group: ExerciseGroup) throws {
-        guard let old = exercise.group, old.id != group.id else { return }
+        guard exercise.group?.id != group.id else { return }
+        let old = exercise.group
         let newOrder = group.exercises.count
-        let rest = old.exercises.filter { $0.id != exercise.id }.sorted { $0.order < $1.order }
+        let rest = (old?.exercises ?? []).filter { $0.id != exercise.id }.sorted { $0.order < $1.order }
         exercise.group = group
         exercise.order = newOrder
         for (index, item) in rest.enumerated() where item.order != index {
             item.order = index
         }
-        guard old.kind != group.kind else { return }
+        guard old?.kind != group.kind else { return }
         exercise.period = 1
         exercise.closed = false
         exercise.periodResults = []
@@ -145,6 +146,14 @@ public struct TrainingService {
 
     public func setExerciseArchived(_ exercise: Exercise, _ archived: Bool) {
         exercise.archived = archived
+    }
+
+    /// Удаляет все данные приложения: группы, упражнения, тренировки и историю циклов.
+    public func deleteEverything() throws {
+        try context.fetch(FetchDescriptor<CycleRecord>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<Workout>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<Exercise>()).forEach { context.delete($0) }
+        try context.fetch(FetchDescriptor<ExerciseGroup>()).forEach { context.delete($0) }
     }
 
     /// Удаляет всю историю тренировок и циклов и сбрасывает прогресс упражнений и групп на начало (цикл 1, период 1). Группы и упражнения сохраняются.
