@@ -2,13 +2,36 @@ import SwiftData
 import SwiftUI
 import TrainingCore
 
+enum ExerciseSort: String, CaseIterable, Identifiable {
+    case group = "По группе"
+    case name = "По наименованию"
+
+    var id: String { rawValue }
+}
+
 struct ExercisesListView: View {
     @Query private var exercises: [Exercise]
+    @State private var sort: ExerciseSort = .group
+    @State private var query = ""
 
     private var active: [Exercise] {
-        exercises
-            .filter { !$0.archived && $0.group?.archived != true }
-            .sorted { ($0.group?.order ?? 0, $0.order) < ($1.group?.order ?? 0, $1.order) }
+        let visible = exercises.filter {
+            !$0.archived && $0.group?.archived != true
+                && (query.isEmpty || $0.name.localizedStandardContains(query))
+        }
+        switch sort {
+        case .group:
+            return visible.sorted {
+                switch ($0.group, $1.group) {
+                case (nil, nil): return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                case (nil, _): return false
+                case (_, nil): return true
+                case let (a?, b?): return (a.order, $0.order) < (b.order, $1.order)
+                }
+            }
+        case .name:
+            return visible.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        }
     }
 
     var body: some View {
@@ -30,6 +53,18 @@ struct ExercisesListView: View {
             }
         }
         .navigationTitle("Упражнения")
+        .searchable(text: $query, prompt: "Поиск упражнения")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Сортировка", selection: $sort) {
+                        ForEach(ExerciseSort.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                } label: {
+                    Label("Сортировка", systemImage: "arrow.up.arrow.down")
+                }
+            }
+        }
     }
 }
 
@@ -38,6 +73,9 @@ struct ExerciseDetailView: View {
     @Bindable var exercise: Exercise
     @State private var confirmArchive = false
     @State private var goalText = ""
+    @State private var applied = false
+    @State private var maxRows: [MaxWeightRow] = []
+    @State private var totalTonnage: Decimal = 0
     @State private var stepUpText = ""
     @State private var stepTexts = ["", "", ""]
     @Query(filter: #Predicate<ExerciseGroup> { !$0.archived }, sort: \ExerciseGroup.order) private var groups: [ExerciseGroup]
@@ -87,9 +125,28 @@ struct ExerciseDetailView: View {
                                 .multilineTextAlignment(.trailing)
                         }
                     }
-                    Button("Применить цель и шаги") { applyGoalAndSteps() }
+                    Button("Применить цель и шаги") {
+                        applyGoalAndSteps()
+                        applied = true
+                    }
+                    if applied {
+                        Label("Цель и шаги применены", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .transition(.opacity)
+                    }
                     NavigationLink("Периоды и история") {
                         PeriodsView(exercise: exercise)
+                    }
+                }
+            }
+
+            Section("Статистика") {
+                LabeledContent("Тоннаж за всё время", value: "\(decimalText(totalTonnage)) кг")
+                if maxRows.isEmpty {
+                    Text("Завершённых подходов с весом и повторами пока нет").foregroundStyle(.secondary)
+                } else {
+                    ForEach(maxRows, id: \.reps) { row in
+                        LabeledContent("\(row.reps) повт.", value: "\(decimalText(row.weight)) кг")
                     }
                 }
             }
@@ -104,13 +161,27 @@ struct ExerciseDetailView: View {
         }
         .navigationTitle(exercise.name)
         .keyboardDismissible()
-        .onAppear(perform: loadFields)
+        .onAppear {
+            loadFields()
+            loadStats()
+        }
+        .task(id: applied) {
+            guard applied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            applied = false
+        }
         .alert("Архивировать упражнение?", isPresented: $confirmArchive) {
             Button("Архивировать", role: .destructive) { try? service.archiveExercise(exercise) }
             Button("Отмена", role: .cancel) {}
         } message: {
             Text("История и статистика сохранятся.")
         }
+    }
+
+    private func loadStats() {
+        let stats = StatsService(context: context)
+        maxRows = (try? stats.maxWeightByReps(exerciseID: exercise.id)) ?? []
+        totalTonnage = (try? stats.totalTonnage(exerciseID: exercise.id)) ?? 0
     }
 
     private func loadFields() {
@@ -210,13 +281,13 @@ struct WeightRow: View {
                 Spacer()
                 Text(text.isEmpty ? "—" : text + " кг")
             }
-            if exercise.manual[period - 1] {
+            if exercise.manual.indices.contains(period - 1), exercise.manual[period - 1] {
                 Text("вручную")
                     .font(.caption2)
                     .foregroundStyle(.orange)
             }
         }
-        .onAppear { text = decimalText(exercise.weights[period - 1]) }
+        .onAppear { text = exercise.weights.indices.contains(period - 1) ? decimalText(exercise.weights[period - 1]) : "" }
         .listRowBackground(period == exercise.period ? Color.accentColor.opacity(0.2) : nil)
     }
 }

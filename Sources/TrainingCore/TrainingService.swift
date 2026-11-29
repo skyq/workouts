@@ -367,6 +367,8 @@ public struct TrainingService {
 
     func recalculate(_ exercise: Exercise, from period: Int) {
         guard period <= PeriodRules.periods.upperBound else { return }
+        if exercise.weights.count < 4 { exercise.weights += Array(repeating: 0, count: 4 - exercise.weights.count) }
+        if exercise.manual.count < 4 { exercise.manual += Array(repeating: false, count: 4 - exercise.manual.count) }
         let fresh = PeriodRules.weights(goal: exercise.goal, steps: exercise.steps)
         for index in (period - 1)..<4 where !exercise.manual[index] {
             exercise.weights[index] = fresh[index]

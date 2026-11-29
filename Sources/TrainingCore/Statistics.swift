@@ -57,6 +57,17 @@ public struct StatsService {
         return best.keys.sorted().map { MaxWeightRow(reps: $0, weight: best[$0]!) }
     }
 
+    /// Общий тоннаж упражнения за всё время (только завершённые тренировки).
+    public func totalTonnage(exerciseID: UUID) throws -> Decimal {
+        try completedEntries()
+            .filter { $0.exerciseID == exerciseID }
+            .flatMap(\.sets)
+            .reduce(Decimal(0)) { total, set in
+                guard let weight = set.weight, let reps = set.reps else { return total }
+                return total + weight * Decimal(reps)
+            }
+    }
+
     /// Тоннаж (вес × повторы, все подходы) за календарную неделю (пн–вс) или месяц, в которую попадает дата.
     public func tonnage(for period: StatsPeriod, containing date: Date) throws -> TonnageSummary {
         let interval = self.interval(for: period, containing: date)
