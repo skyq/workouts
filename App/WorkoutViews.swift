@@ -15,6 +15,7 @@ struct WorkoutScreen: View {
     @State private var collapsedEntryIDs: Set<UUID> = []
     @State private var showCalendar = false
     @State private var confirmArchive = false
+    @State private var confirmFinish = false
     @State private var errorMessage: String?
 
     private var service: TrainingService { TrainingService(context: context) }
@@ -98,7 +99,7 @@ struct WorkoutScreen: View {
             ToolbarItemGroup(placement: .bottomBar) {
                 Button("Архивировать", role: .destructive) { confirmArchive = true }
                 Spacer()
-                Button("Завершить") { finish() }
+                Button("Завершить") { confirmFinish = true }
                     .buttonStyle(.borderedProminent)
             }
         }
@@ -125,6 +126,12 @@ struct WorkoutScreen: View {
             Button("Нет", role: .cancel) { removingSet = nil }
         } message: {
             Text("В подходе есть вес или повторы. Они будут удалены.")
+        }
+        .alert("Завершить тренировку?", isPresented: $confirmFinish) {
+            Button("Завершить") { finish() }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Тренировка сохранится в историю и попадёт в статистику и периоды.")
         }
         .alert("Архивировать тренировку?", isPresented: $confirmArchive) {
             Button("Архивировать", role: .destructive) { archive() }
@@ -170,10 +177,12 @@ struct WorkoutScreen: View {
                         .foregroundStyle(.secondary)
                         .textCase(nil)
                 }
-                Text(Formatting.planText(for: entry))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .textCase(nil)
+                if entry.isPeriodic {
+                    Text(Formatting.planText(for: entry))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
+                }
             }
             Spacer()
             Button {
