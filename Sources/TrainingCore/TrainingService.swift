@@ -257,7 +257,8 @@ public struct TrainingService {
     public func addSet(to entry: WorkoutEntry) -> SetEntry {
         let previous = entry.sets.max { $0.order < $1.order }
         let kind = previous?.kind ?? .warmup
-        let set = SetEntry(order: entry.sets.count, kind: kind, weight: previous?.weight)
+        let weight = kind == .working ? previous?.weight : nil
+        let set = SetEntry(order: entry.sets.count, kind: kind, weight: weight)
         context.insert(set)
         set.entry = entry
         return set

@@ -12,6 +12,7 @@ struct WorkoutScreen: View {
     @State private var replacingEntry: WorkoutEntry?
     @State private var removingEntry: WorkoutEntry?
     @State private var removingSet: SetEntry?
+    @State private var collapsedEntryIDs: Set<UUID> = []
     @State private var showCalendar = false
     @State private var confirmArchive = false
     @State private var errorMessage: String?
@@ -44,22 +45,24 @@ struct WorkoutScreen: View {
 
             ForEach(workout.sortedEntries) { entry in
                 Section {
-                    ForEach(entry.sortedSets) { set in
-                        SetRow(set: set, planWeight: entry.isPeriodic ? entry.weightSnapshot : nil,
-                               highlight: showErrors && incompleteIDs.contains(set.id))
-                            .swipeActions {
-                            Button(role: .destructive) {
-                                requestRemoveSet(set)
-                            } label: {
-                                Image(systemName: "trash")
+                    if !collapsedEntryIDs.contains(entry.id) {
+                        ForEach(entry.sortedSets) { set in
+                            SetRow(set: set, planWeight: entry.isPeriodic ? entry.weightSnapshot : nil,
+                                   highlight: showErrors && incompleteIDs.contains(set.id))
+                                .swipeActions {
+                                Button(role: .destructive) {
+                                    requestRemoveSet(set)
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                .accessibilityLabel("Удалить")
                             }
-                            .accessibilityLabel("Удалить")
                         }
-                    }
-                    Button {
-                        service.addSet(to: entry)
-                    } label: {
-                        Label("Добавить подход", systemImage: "plus")
+                        Button {
+                            service.addSet(to: entry)
+                        } label: {
+                            Label("Добавить подход", systemImage: "plus")
+                        }
                     }
                 } header: {
                     entryHeader(entry)
@@ -136,6 +139,17 @@ struct WorkoutScreen: View {
     @ViewBuilder
     private func entryHeader(_ entry: WorkoutEntry) -> some View {
         HStack(alignment: .top) {
+            Button {
+                if collapsedEntryIDs.contains(entry.id) {
+                    collapsedEntryIDs.remove(entry.id)
+                } else {
+                    collapsedEntryIDs.insert(entry.id)
+                }
+            } label: {
+                Image(systemName: collapsedEntryIDs.contains(entry.id) ? "chevron.right" : "chevron.down")
+            }
+            .textCase(nil)
+            .accessibilityLabel(collapsedEntryIDs.contains(entry.id) ? "Развернуть подходы" : "Свернуть подходы")
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.exerciseName)
                     .font(.headline)

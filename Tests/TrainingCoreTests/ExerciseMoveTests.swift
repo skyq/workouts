@@ -38,8 +38,8 @@ struct ExerciseMoveTests {
         #expect(squat.needsGoal == false)
     }
 
-    @Test("Новый подход копирует вес предыдущего")
-    func addSetCopiesWeight() throws {
+    @Test("Новый рабочий подход копирует вес предыдущего, разминочный — нет")
+    func addSetCopiesWeightOnlyForWorking() throws {
         let env = try makeEnv()
         let group = try makeBaseGroup(env)
         let squat = try env.service.createExercise(name: "Присед", in: group, goal: 110)
@@ -47,12 +47,19 @@ struct ExerciseMoveTests {
         env.context.insert(workout)
         let entry = try #require(try env.service.addExercise(squat, to: workout))
         let first = env.service.addSet(to: entry)
+        first.kind = .working
         first.weight = 100
         first.reps = 8
 
         let second = env.service.addSet(to: entry)
-
+        #expect(second.kind == .working)
         #expect(second.weight == 100)
         #expect(second.reps == nil)
+
+        second.kind = .warmup
+        second.weight = 60
+        let third = env.service.addSet(to: entry)
+        #expect(third.kind == .warmup)
+        #expect(third.weight == nil)
     }
 }
