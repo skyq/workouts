@@ -85,6 +85,9 @@ struct WorkoutScreen: View {
         .navigationTitle("Тренировка")
         .navigationBarTitleDisplayMode(.inline)
         .keyboardDismissible()
+        .onAppear {
+            collapsedEntryIDs = Set(workout.sortedEntries.map(\.id))
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Сохранить") {
@@ -151,9 +154,16 @@ struct WorkoutScreen: View {
             .textCase(nil)
             .accessibilityLabel(collapsedEntryIDs.contains(entry.id) ? "Развернуть подходы" : "Свернуть подходы")
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.exerciseName)
-                    .font(.headline)
-                    .textCase(nil)
+                HStack(spacing: 6) {
+                    Text(entry.exerciseName)
+                        .font(.headline)
+                    if entry.sets.filter({ $0.kind == .working && $0.weight != nil && $0.reps != nil }).count >= 2 {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                            .accessibilityLabel("Выполнено")
+                    }
+                }
+                .textCase(nil)
                 if !entry.isPeriodic {
                     Text(Formatting.lastResultText(for: entry))
                         .font(.subheadline)
